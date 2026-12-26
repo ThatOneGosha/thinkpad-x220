@@ -3,6 +3,7 @@ from plumbum import cmd
 
 
 from .git import set_git_userdata, git_auth
+from .doas import configure_doas
 
 
 @click.group(invoke_without_command=True)
@@ -25,3 +26,9 @@ def _set_git_userdata(email: str, name: str) -> None:
 @click.argument("token")
 def _git_auth(token: str) -> None:
     git_auth(token)
+
+
+@cli.command("configure-doas")
+@click.option("--config", default="permit nopass :wheel")
+def _configure_doas(config: str) -> None:
+    configure_doas(config)
