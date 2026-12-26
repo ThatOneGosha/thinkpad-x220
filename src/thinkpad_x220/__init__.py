@@ -12,6 +12,9 @@ def cli(ctx: click.Context, force: bool) -> None:
     ctx.obj = force
 
 
-cli.add_command(bootstrap_cli, name="bootstrap")
-cli.add_command(converge_cli, name="converge")
-cli.add_command(operations_cli, name="operations")
+for name in ["bootstrap", "b"]:
+    cli.add_command(bootstrap_cli, name)
+for name in ["converge", "c"]:
+    cli.add_command(converge_cli, name)
+for name in ["operations", "o"]:
+    cli.add_command(operations_cli, name)
