@@ -22,14 +22,12 @@ def cli(ctx: click.Context, force: bool) -> None:
 @click.argument("state", type=click.Choice(["on", "off"]), default="off")
 def set_thinklight(state: str) -> None:
     toggle_led("thinklight", state)
-    click.echo(f"Thinklight: {state}")
 
 
 @cli.command("power-led")
 @click.argument("state", type=click.Choice(["on", "off"]), default="off")
 def set_power_led(state: str) -> None:
     toggle_led("power", state)
-    click.echo(f"Power LED: {state}")
 
 
 @cli.command("git-userdata")
