@@ -1,19 +1,8 @@
-import os
-from pathlib import Path
-
-import click
-from plumbum.commands.base import BaseCommand, BoundCommand
-from plumbum import cmd
+import shlex
+from plumbum import cmd, FG
 
 
-def configure_doas(config: str) -> None:
-    if os.geteuid() != 0:
-        raise click.ClickException("Root required to configure doas.")
-
-    path = Path("/etc/doas.conf")
-    path.write_text(config.rstrip() + "\n")
-    path.chmod(0o600)
-
-
-def as_root(command: BaseCommand) -> BoundCommand:
-    return cmd.doas[command]
+def configure_doas(content: str) -> None:
+    payload = shlex.quote(content.rstrip() + "\n")
+    script = f"printf %s {payload} | install -m 600 /dev/stdin /etc/doas.conf"
+    cmd.su["-c", script] & FG
