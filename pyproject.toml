@@ -1,0 +1,18 @@
+[project]
+name = "thinkpad-x220"
+version = "0.1.0"
+requires-python = "==3.14.*"
+dependencies = ["click==8.5.1", "plumbum==2.0.2"]
+
+[project.scripts]
+ctl = "ctl:cli"
+# bootstrap = "bootstrap:cli"
+# converge = "converge:cli"
+# operations = "operations:cli"
+
+[build-system]
+requires = ["uv_build>=0.13.17,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = ["bootstrap", "converge", "operations"]
