@@ -1,0 +1,17 @@
+import click
+
+from .bootstrap import cli as bootstrap_cli
+from .converge import cli as converge_cli
+from .operations import cli as operations_cli
+
+
+@click.group()
+@click.option("-f", "--force", is_flag=True)
+@click.pass_context
+def cli(ctx: click.Context, force: bool) -> None:
+    ctx.obj = force
+
+
+cli.add_command(bootstrap_cli, name="bootstrap")
+cli.add_command(converge_cli, name="converge")
+cli.add_command(operations_cli, name="operations")

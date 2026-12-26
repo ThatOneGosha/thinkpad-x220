@@ -7,5 +7,5 @@ def set_git_userdata(email: str, name: str) -> None:
 
 
 def git_auth(token: str) -> None:
-    (cmd.gh["auth", "login", "--with-token"] << token).run()
+    (cmd.gh["auth", "login", "--with-token"] << token)()
     cmd.gh("auth", "setup-git")

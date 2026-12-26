@@ -5,11 +5,11 @@ requires-python = "==3.14.*"
 dependencies = ["click==8.5.1", "plumbum==2.0.2"]
 
 [project.scripts]
-ctl = "ctl:cli"
+ctl = "thinkpad_x220:cli"
+#ctl-bootstrap = "thinkpad_x220.bootstrap:cli"
+#ctl-converge = "thinkpad_x220.converge:cli"
+#ctl-operations = "thinkpad_x220.operations:cli"
 
 [build-system]
 requires = ["uv_build>=0.13.17,<0.14.0"]
 build-backend = "uv_build"
-
-[tool.uv.build-backend]
-module-name = ["bootstrap", "converge", "operations"]
