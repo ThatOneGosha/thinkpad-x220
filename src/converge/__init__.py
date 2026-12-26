@@ -2,6 +2,8 @@ import click
 from plumbum import cmd
 from .leds import toggle_led
 
+from .git import set_git_userdata, git_auth
+
 
 @click.group(invoke_without_command=True)
 @click.option("-f", "--force", is_flag=True)
@@ -33,6 +35,11 @@ def set_power_led(state: str) -> None:
 @cli.command("git-userdata")
 @click.option("--email", default="thatonegosha@gmail.com")
 @click.option("--name", default="thatonegosha")
-def set_git_userdata(email: str, name: str) -> None:
-    cmd.git("config", "--global", "user.email", email)
-    cmd.git("config", "--global", "user.name", name)
+def _set_git_userdata(email: str, name: str) -> None:
+    set_git_userdata(email, name)
+
+
+@cli.command("git-auth")
+@click.argument("token")
+def _git_auth(token: str) -> None:
+    git_auth(token)
