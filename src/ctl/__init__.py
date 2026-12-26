@@ -13,6 +13,12 @@ def cli():
     pass
 
 
+# Full names
 cli.add_command(bootstrap_cli, name="bootstrap")
 cli.add_command(converge_cli, name="converge")
 cli.add_command(operations_cli, name="operations")
+
+# Short aliases
+cli.add_command(bootstrap_cli, name="b")
+cli.add_command(converge_cli, name="c")
+cli.add_command(operations_cli, name="o")
