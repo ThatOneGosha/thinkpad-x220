@@ -1,5 +1,5 @@
 import click
-from .leds import toggle_led
+from .led import toggle_led
 
 
 @click.group()
