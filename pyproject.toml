@@ -2,7 +2,11 @@
 name = "thinkpad-x220"
 version = "0.1.0"
 requires-python = "==3.14.*"
-dependencies = ["click==8.5.1", "plumbum==2.0.2"]
+dependencies = [
+    "click==8.5.1",
+    "plumbum==2.0.2",
+    "pydantic==2.14.4",
+]
 
 [project.scripts]
 ctl = "thinkpad_x220:cli"
