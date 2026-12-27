@@ -3,12 +3,14 @@ import click
 from .bootstrap import cli as bootstrap_cli
 from .converge import cli as converge_cli
 from .operations import cli as operations_cli
+from .converge.doas import temporary_nopass
 
 
 @click.group()
 @click.option("-f", "--force", is_flag=True)
 @click.pass_context
 def cli(ctx: click.Context, force: bool) -> None:
+    ctx.with_resource(temporary_nopass())
     ctx.obj = force
 
 
