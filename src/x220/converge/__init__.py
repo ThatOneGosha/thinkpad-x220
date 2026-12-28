@@ -1,15 +1,14 @@
 import click
 from plumbum import cmd
 
-
-from .git import set_git_userdata, git_auth
 from ..secrets import decrypt_secret
+from .git import git_auth, set_git_userdata
 
 
 @click.group(invoke_without_command=True)
 @click.pass_context
 def cli(ctx: click.Context) -> None:
-    force: bool = ctx.obj
+    force: bool = ctx.obj.force
 
     if not ctx.invoked_subcommand:
         click.echo("Starting full convergence...")

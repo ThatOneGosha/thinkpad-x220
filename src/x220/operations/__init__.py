@@ -1,5 +1,6 @@
 import click
-from .led import toggle_led
+
+from .leds import toggle_led
 
 
 @click.group()
@@ -7,7 +8,7 @@ def cli() -> None:
     pass
 
 
-@cli.command("led")
+@cli.command("glow")
 @click.argument("device", type=str)
 @click.argument("state", type=click.Choice(["on", "off"]), default="on")
 def set_led(device: str, state: str) -> None:

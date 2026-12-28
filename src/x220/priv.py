@@ -1,9 +1,16 @@
+import os
 import shlex
-from plumbum import cmd, FG
 from contextlib import contextmanager
+
+from plumbum import FG, cmd, local
+from plumbum.commands.base import BaseCommand
 
 DOAS_NOPASS = "permit nopass :wheel"
 DOAS_PERSIST = "permit persist :wheel"
+
+
+def as_root(command: BaseCommand, tool: str = "doas") -> BaseCommand:
+    return command if os.geteuid() == 0 else local[tool][command]
 
 
 def configure_doas(content: str, via_doas: bool) -> None:

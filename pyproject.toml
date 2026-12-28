@@ -1,5 +1,5 @@
 [project]
-name = "thinkpad-x220"
+name = "x220"
 version = "0.1.0"
 requires-python = "==3.14.*"
 dependencies = [
@@ -9,7 +9,7 @@ dependencies = [
 ]
 
 [project.scripts]
-ctl = "thinkpad_x220:cli"
+ctl = "x220:cli"
 
 [build-system]
 requires = ["uv_build>=0.13.17,<0.14.0"]
