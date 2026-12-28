@@ -1,16 +1,10 @@
-from dataclasses import dataclass
-
 import click
 
 from .bootstrap import cli as bootstrap_cli
 from .converge import cli as converge_cli
 from .operations import cli as operations_cli
 from .priv import temporary_nopass
-
-
-@dataclass(frozen=True)
-class AppState:
-    force: bool = False
+from .state import AppState
 
 
 @click.group()
