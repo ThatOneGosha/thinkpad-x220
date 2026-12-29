@@ -3,13 +3,16 @@ name = "x220"
 version = "0.1.0"
 requires-python = "==3.14.*"
 dependencies = [
-    "click==8.5.1",
-    "plumbum==2.0.2",
-    "pydantic==2.14.4",
+  "click==8.5.1",
+  "plumbum==2.0.2",
 ]
 
 [project.scripts]
-ctl = "x220:cli"
+iac-bootstrap = "x220.bootstrap:main"
+iac-converge = "x220.converge:main"
+# Temporary added mvp script
+iac-mvp = "x220.mvp:main"
+iac-ops = "x220.ops:main"
 
 [build-system]
 requires = ["uv_build>=0.13.17,<0.14.0"]

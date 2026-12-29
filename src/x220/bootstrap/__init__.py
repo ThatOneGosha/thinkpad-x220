@@ -1,6 +1,6 @@
-import click
+def main():
+    print(52)
 
 
-@click.command()
-def cli() -> None:
-    click.echo("Hello from bootstrap")
+if __name__ == "__main__":
+    main()
