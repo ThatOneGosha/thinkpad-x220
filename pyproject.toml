@@ -8,11 +8,11 @@ dependencies = [
 ]
 
 [project.scripts]
-iac-bootstrap = "x220.bootstrap:main"
-iac-converge = "x220.converge:main"
+iac-bootstrap = "x220.bootstrap:cli"
+iac-converge = "x220.converge:cli"
 # Temporary added mvp script
 iac-mvp = "x220.mvp:main"
-iac-ops = "x220.ops:main"
+iac-ops = "x220.ops:cli"
 
 [build-system]
 requires = ["uv_build>=0.13.17,<0.14.0"]
