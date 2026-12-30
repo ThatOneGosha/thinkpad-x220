@@ -20,3 +20,7 @@ class AppState:
     @cached_property
     def storage(self) -> dict:
         return sops_decrypt(self.secrets_dir / "storage.yaml")
+
+    @cached_property
+    def git(self) -> dict:
+        return sops_decrypt(self.secrets_dir / "git.yaml")

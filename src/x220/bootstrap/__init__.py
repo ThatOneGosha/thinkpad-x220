@@ -10,8 +10,9 @@ from .state import AppState
 @click.pass_context
 def cli(ctx: click.Context, force: bool) -> None:
     ctx.with_resource(temporary_nopass())
-    ctx.obj = AppState(force=force)
+    ctx.obj = (state := AppState(force=force))
 
+    print(state.git["token"])
     # v = as_root(cmd.cat["/etc/doas.conf"])()
     # print(v)
     # click.echo(state.storage["sdcard"])
