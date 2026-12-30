@@ -1,5 +1,5 @@
-import json
 from functools import cache
+import json
 from pathlib import Path
 
 from plumbum import cmd

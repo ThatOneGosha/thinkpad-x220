@@ -1,6 +1,7 @@
 import click
 from plumbum import cmd
 
+from .priv import temporary_nopass
 from .state import AppState
 
 
@@ -8,5 +9,9 @@ from .state import AppState
 @click.option("-f", "--force", is_flag=True)
 @click.pass_context
 def cli(ctx: click.Context, force: bool) -> None:
-    ctx.obj = (state := AppState(force=force))
+    ctx.with_resource(temporary_nopass())
+    ctx.obj = AppState(force=force)
+
+    # v = as_root(cmd.cat["/etc/doas.conf"])()
+    # print(v)
     # click.echo(state.storage["sdcard"])
