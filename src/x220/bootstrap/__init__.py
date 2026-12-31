@@ -27,10 +27,14 @@ def cli(ctx: click.Context, force: bool) -> None:
     setup_fs(sata)
 
     with with_mount(
-        mountpoint=Path("/mnt/sata-bottom"),
+        mountpoint=(sata_bottom := Path("/mnt/sata-bottom")),
         args=("-o", "subvolid=5", get_parts(sata)[2]),
     ):
-        as_root(cmd.lsblk) & FG
+        for entry in storage.btrfs_subvols.items():
+            subvol = entry[0]
+            as_root(cmd.btrfs["subvolume", "create", sata_bottom / subvol]) & FG
+
+    # mount --bind, base install, chroot, uefi, limine
 
     # print(state.git["token"])
     # v = as_root(cmd.cat["/etc/doas.conf"])()
