@@ -31,8 +31,7 @@ def cli(ctx: click.Context, force: bool) -> None:
         args=("-o", "subvolid=5", get_parts(sata)[2]),
     ):
         for entry in storage.btrfs_subvols.items():
-            subvol = entry[0]
-            as_root(cmd.btrfs["subvolume", "create", sata_bottom / subvol]) & FG
+            as_root(cmd.btrfs["subvolume", "create", sata_bottom / entry[0]]) & FG
 
     # mount --bind, base install, chroot, uefi, limine
 
