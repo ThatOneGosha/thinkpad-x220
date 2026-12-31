@@ -1,3 +1,4 @@
+import base64
 from datetime import datetime
 from pathlib import Path
 from textwrap import dedent
@@ -98,13 +99,53 @@ def cli(ctx: click.Context, force: bool) -> None:
             << storage.limine_conf(vmlinuz, initramfs)
         ) & FG
 
+        (
+            as_root(
+                cmd.xchroot[root, "install", "-m", "644", "/dev/stdin", "/etc/hostname"]
+            )
+            << "thinkpad-x220"
+        ) & FG
+
+        #        (as_root(cmd.xchroot[root, "chpasswd"]) << "root:void\n") & FG
+
+        (
+            as_root(
+                cmd.xchroot[
+                    root, "ln", "-sf", "/etc/sv/dhcpcd", "/etc/runit/runsvdir/default"
+                ]
+            )
+        ) & FG
+
+        (
+            as_root(
+                cmd.xchroot[
+                    root, "ln", "-sf", "/etc/sv/sshd", "/etc/runit/runsvdir/default"
+                ]
+            )
+        ) & FG
+
+        (as_root(cmd.xchroot[root, "xbps-reconfigure", "-fa"])) & FG
+        """
+        pwd_hash = cmd.openssl["passwd", "-6", "void"]().strip()
+        cmd.doas[
+            cmd.sed["-i", f"s|^root:[^:]:|root:{pwd_hash}:|", root / "etc/shadow"]
+        ] & FG
+        """
+        (as_root(cmd.xchroot[root, "pwconv"])) & FG
+        (
+            as_root(cmd.xchroot[root, "chpasswd", "-c", "SHA512"])
+            << "root:124412441244\n"
+        ) & FG
+
+        """
         # 7. Финальная настройка в chroot
-        chroot_script = dedent("""\
-            set -e
-            echo "thinkpad-x220" > /etc/hostname
-            echo "root:void" | chpasswd
-            ln -sf /etc/sv/dhcpcd /etc/runit/runsvdir/default/
-            ln -sf /etc/sv/sshd /etc/runit/runsvdir/default/
-            xbps-reconfigure -fa
-        """)
-        (as_root(cmd.xchroot[root, "sh"]) << chroot_script) & FG
+        chroot_cmd = (
+            'echo "thinkpad-x220" > /etc/hostname && '
+            'echo "root:void" | chpasswd && '
+            "ln -sf /etc/sv/dhcpcd /etc/runit/runsvdir/default/ && "
+            "ln -sf /etc/sv/sshd /etc/runit/runsvdir/default/ && "
+            "xbps-reconfigure -fa"
+        )
+
+        as_root(cmd.xchroot[root, "sh", "-c", chroot_cmd]) & FG
+       """
