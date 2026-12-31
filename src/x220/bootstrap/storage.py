@@ -11,6 +11,27 @@ from .priv import as_root
 
 @dataclass
 class StorageLayout:
+    fstab_content: str = dedent("""\
+            # <file system> <dir> <type> <options> <dump> <pass>
+            LABEL=ROOT / btrfs defaults,subvol=@ 0 0
+            LABEL=ROOT /home btrfs defaults,subvol=@home 0 0
+            LABEL=ROOT /var/log btrfs defaults,subvol=@var_log 0 0
+            LABEL=ROOT /.snapshots btrfs defaults,subvol=@snapshots 0 0
+            LABEL=EFI /boot vfat defaults,fmask=0077,dmask=0077 0 2
+            tmpfs /tmp tmpfs defaults,nosuid,nodev 0 0
+        """)
+
+    def limine_conf(self, vmlinuz: str, initramfs: str) -> str:
+        return dedent(f"""\
+            timeout: 3
+
+            /Void Linux
+                protocol: linux
+                kernel_path: boot():/{vmlinuz}
+                cmdline: root=LABEL=void-root rootflags=subvol={self.root_subvol} rw
+                module_path: boot():/{initramfs}
+         """)
+
     @property
     def part_layout(self) -> str:
         return dedent("""\
@@ -40,6 +61,7 @@ class StorageLayout:
 def with_mount(mountpoint: Path, args: tuple[str | Path, ...]):
     as_root(cmd.mkdir["-p", mountpoint]) & FG
     as_root(cmd.mount[args, mountpoint]) & FG
+    as_root(cmd.mount["--make-rprivate", mountpoint]) & FG
     try:
         yield
     finally:

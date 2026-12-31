@@ -1,7 +1,9 @@
+from datetime import datetime
 from pathlib import Path
+from textwrap import dedent
 
 import click
-from plumbum import FG, cmd
+from plumbum import FG, cmd, local
 
 # from plumbum import cmd
 from .priv import as_root, temporary_nopass
@@ -35,46 +37,70 @@ def cli(ctx: click.Context, force: bool) -> None:
         for entry in storage.no_root_subvols.items():
             subvol, mount = entry[0], entry[1]
             # print(subvol, sata_bottom / storage.root_subvol / mount.lstrip("/"))
+            root = sata_bottom / storage.root_subvol
             source = sata_bottom / subvol
-            target = sata_bottom / storage.root_subvol / mount.lstrip("/")
+            target = root / mount.lstrip("/")
             # click.echo(f"binding {source} {target}")
             as_root(cmd.mkdir["-p", target]) & FG
             as_root(cmd.mount["--bind", source, target]) & FG
 
-            """
-            
+        as_root(cmd.mkdir["-p", root / "boot"]) & FG
+        as_root(cmd.mount[get_parts(sata)[1], root / "boot"]) & FG
 
-Create subvolume '/mnt/sata-bottom/@'
-Create subvolume '/mnt/sata-bottom/@home'
-Create subvolume '/mnt/sata-bottom/@var_log'
-Create subvolume '/mnt/sata-bottom/@snapshots'
-binding /mnt/sata-bottom/@home /mnt/sata-bottom/@/home
-binding /mnt/sata-bottom/@var_log /mnt/sata-bottom/@/var/log
-binding /mnt/sata-bottom/@snapshots /mnt/sata-bottom/@/.snapshots
-[*] Updating repository `https://repo-default.voidlinux.org/current//x86_64-repodata' ...
-            """
+        as_root(cmd.mkdir["-p", root / "var/db/xbps/keys"]) & FG
+        as_root(cmd.cp["-a", "/var/db/xbps/keys/.", root / "var/db/xbps/keys/"]) & FG
 
+        repo = "https://repo-default.voidlinux.org/current/musl"
+        pkgs = ["base-system", "btrfs-progs", "limine", "efibootmgr"]
 
-"""
-Meanwhile I have:
+        as_root(
+            local["env"]["XBPS_ARCH=x86_64-musl"][
+                cmd.xbps_install["-S", "-y", "-r", root, "-R", repo, *pkgs]
+            ]
+        ) & FG
+        (
+            as_root(cmd.install["-m", "644", "/dev/stdin", root / "etc/fstab"])
+            << storage.fstab_content
+        ) & FG
+        # ! UNTRUSTED
+        efi_fallback_dir = root / "boot/EFI/BOOT"
+        efi_limine_dir = root / "boot/EFI/limine"
+        limine_efi = root / "usr/share/limine/BOOTX64.EFI"
 
-Create subvolume '/mnt/sata-bottom/@root'
-Create subvolume '/mnt/sata-bottom/@home'
-Create subvolume '/mnt/sata-bottom/@var_log'
-Create subvolume '/mnt/sata-bottom/@projects'
-Create subvolume '/mnt/sata-bottom/@docker'
-Create subvolume '/mnt/sata-bottom/@snapshots'
-binding /mnt/sata-bottom/@home /mnt/sata-bottom/@root/home
-binding /mnt/sata-bottom/@var_log /mnt/sata-bottom/@root/var/log
-binding /mnt/sata-bottom/@projects /mnt/sata-bottom/@root/projects
-binding /mnt/sata-bottom/@docker /mnt/sata-bottom/@root/var/lib/docker
-binding /mnt/sata-bottom/@snapshots /mnt/sata-bottom/@root/.snapshots
+        as_root(cmd.mkdir["-p", efi_fallback_dir, efi_limine_dir]) & FG
+        as_root(cmd.cp[limine_efi, efi_fallback_dir / "BOOTX64.EFI"]) & FG
+        as_root(cmd.cp[limine_efi, efi_limine_dir / "BOOTX64.EFI"]) & FG
+        now = datetime.now().strftime("%y_%m_%d_%H_%M_%S")
 
+        as_root(
+            cmd.efibootmgr[
+                "--create",
+                "--disk",
+                sata,
+                "--part",
+                "1",
+                "--label",
+                f"void_linux_{now}",
+                "--loader",
+                "/EFI/limine/BOOTX64.EFI",
+            ]
+        ) & FG
 
-"""
-# mount --bind, base install, chroot, uefi, limine
+        vmlinuz = next((root / "boot").glob("vmlinuz-*")).name
+        initramfs = next((root / "boot").glob("initramfs-*.img")).name
 
-# print(state.git["token"])
-# v = as_root(cmd.cat["/etc/doas.conf"])()
-# print(v)
-# click.echo(state.storage["sdcard"])
+        (
+            as_root(cmd.install["-m", "644", "/dev/stdin", root / "boot/limine.conf"])
+            << storage.limine_conf(vmlinuz, initramfs)
+        ) & FG
+
+        # 7. Финальная настройка в chroot
+        chroot_script = dedent("""\
+            set -e
+            echo "thinkpad-x220" > /etc/hostname
+            echo "root:void" | chpasswd
+            ln -sf /etc/sv/dhcpcd /etc/runit/runsvdir/default/
+            ln -sf /etc/sv/sshd /etc/runit/runsvdir/default/
+            xbps-reconfigure -fa
+        """)
+        (as_root(cmd.xchroot[root, "sh"]) << chroot_script) & FG
