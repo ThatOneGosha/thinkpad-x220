@@ -11,9 +11,11 @@ from .priv import as_root
 
 @dataclass
 class StorageLayout:
-    fstab_content: str = dedent("""\
+    @property
+    def fstab_content(self) -> str:
+        return dedent(f"""\
             # <file system> <dir> <type> <options> <dump> <pass>
-            LABEL=ROOT / btrfs defaults,subvol=@ 0 0
+            LABEL=ROOT / btrfs defaults,subvol={self.root_subvol} 0 0
             LABEL=ROOT /home btrfs defaults,subvol=@home 0 0
             LABEL=ROOT /var/log btrfs defaults,subvol=@var_log 0 0
             LABEL=ROOT /.snapshots btrfs defaults,subvol=@snapshots 0 0
