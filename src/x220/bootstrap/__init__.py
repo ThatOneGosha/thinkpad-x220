@@ -1,9 +1,9 @@
 import click
-from plumbum import cmd
 
+# from plumbum import cmd
 from .priv import temporary_nopass
 from .state import AppState
-from .storage import delete_me_later_please
+from .storage import setup_storage
 
 
 @click.group(invoke_without_command=True)
@@ -13,7 +13,8 @@ def cli(ctx: click.Context, force: bool) -> None:
     ctx.with_resource(temporary_nopass())
     ctx.obj = (state := AppState(force=force))
 
-    delete_me_later_please(state.storage["sata"])
+    sata = state.storage["sata"]
+    setup_storage(sata, force)
 
     # print(state.git["token"])
     # v = as_root(cmd.cat["/etc/doas.conf"])()

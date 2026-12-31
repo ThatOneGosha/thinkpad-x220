@@ -1,9 +1,10 @@
 from contextlib import contextmanager
 from dataclasses import dataclass
-from functools import cached_property
+from functools import cache, cached_property
 from pathlib import Path
 from textwrap import dedent
 
+import click
 from plumbum import FG, cmd
 
 from .priv import as_root
@@ -42,8 +43,13 @@ def with_mount(mountpoint: Path, args: tuple[str | Path, ...]):
             as_root(cmd.umount["-R", mountpoint]) & FG
 
 
-def get_partition(device: Path, part_number: int) -> Path:
+def get_part(device: Path, part_number: int) -> Path:
     return Path(f"{device}-part{part_number}")
+
+
+@cache
+def get_parts(device: Path, count: int = 2) -> dict[int, Path]:
+    return {i: get_part(device, i) for i in range(1, count + 1)}
 
 
 def partition_device(device: Path, layout: str) -> None:
@@ -53,20 +59,23 @@ def partition_device(device: Path, layout: str) -> None:
 
 
 def setup_fs(device: Path) -> None:
-    parts = {
-        1: get_partition(device, 1),
-        2: get_partition(device, 2),
-    }
-    setup_vfat = cmd.mkfs["-t", "vfat", "-F", "32", "-n", "EFI", parts[1]]
-    setup_btrfs = cmd.mkfs["-t", "btrfs", "-f", "-L", "ROOT", parts[2]]
-    as_root(setup_vfat) & FG
-    as_root(setup_btrfs) & FG
+    vfat_args = ("-t", "vfat", "-F", "32", "-n", "EFI", get_parts(device)[1])
+    btrfs_args = ("-t", "btrfs", "-f", "-L", "ROOT", get_parts(device)[2])
+    as_root(cmd.mkfs[*vfat_args]) & FG
+    as_root(cmd.mkfs[*btrfs_args]) & FG
 
 
-def delete_me_later_please(device: Path) -> None:
+def setup_storage(device: Path, force: bool) -> None:
+    storage = StorageLayout()
+
+    if not force:
+        click.confirm(f"Reconfigure {device}? All data will be lost!", abort=True)
+
+    partition_device(device, layout=storage.part_layout)
+    setup_fs(device)
+
     with with_mount(
         mountpoint=Path("/mnt/sata-bottom"),
-        args=("-o", "subvolid=5", get_partition(device, 2)),
+        args=("-o", "subvolid=5", get_parts(device)[2]),
     ):
-        print("Delete me later!")
         as_root(cmd.lsblk) & FG
