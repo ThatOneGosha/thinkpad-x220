@@ -4,7 +4,6 @@ from functools import cache, cached_property
 from pathlib import Path
 from textwrap import dedent
 
-import click
 from plumbum import FG, cmd
 
 from .priv import as_root
@@ -20,16 +19,21 @@ class StorageLayout:
         type=linux
     """)
 
+    root_subvol: str = "@root"
+
     @cached_property
-    def btrfs_subvols(self) -> dict[str, str]:
+    def no_root_subvols(self) -> dict[str, str]:
         return {
-            "@root": "/",
             "@home": "/home",
             "@var_log": "/var/log",
             "@projects": "/projects",
             "@docker": "/var/lib/docker",
             "@snapshots": "/.snapshots",
         }
+
+    @cached_property
+    def all_subvols(self) -> dict[str, str]:
+        return {self.root_subvol: "/"} | self.no_root_subvols
 
 
 @contextmanager

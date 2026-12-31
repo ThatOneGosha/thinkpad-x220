@@ -225,6 +225,7 @@ def main():
             ("@snapshots", root / ".snapshots"),
         ]:
             as_root(cmd.mkdir["-p", target]) & FG
+            print(f"binding {top / subvol} {target}")
             as_root(cmd.mount["--bind", top / subvol, target]) & FG
 
         as_root(cmd.mkdir["-p", root / "boot"]) & FG

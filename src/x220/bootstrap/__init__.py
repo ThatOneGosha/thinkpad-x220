@@ -17,7 +17,6 @@ def cli(ctx: click.Context, force: bool) -> None:
     ctx.obj = (state := AppState(force=force))
 
     sata = state.storage["sata"]
-
     storage = StorageLayout()
 
     if not force:
@@ -30,12 +29,52 @@ def cli(ctx: click.Context, force: bool) -> None:
         mountpoint=(sata_bottom := Path("/mnt/sata-bottom")),
         args=("-o", "subvolid=5", get_parts(sata)[2]),
     ):
-        for entry in storage.btrfs_subvols.items():
+        for entry in storage.all_subvols.items():
             as_root(cmd.btrfs["subvolume", "create", sata_bottom / entry[0]]) & FG
 
-    # mount --bind, base install, chroot, uefi, limine
+        for entry in storage.no_root_subvols.items():
+            subvol, mount = entry[0], entry[1]
+            # print(subvol, sata_bottom / storage.root_subvol / mount.lstrip("/"))
+            source = sata_bottom / subvol
+            target = sata_bottom / storage.root_subvol / mount.lstrip("/")
+            # click.echo(f"binding {source} {target}")
+            as_root(cmd.mkdir["-p", target]) & FG
+            as_root(cmd.mount["--bind", source, target]) & FG
 
-    # print(state.git["token"])
-    # v = as_root(cmd.cat["/etc/doas.conf"])()
-    # print(v)
-    # click.echo(state.storage["sdcard"])
+            """
+            
+
+Create subvolume '/mnt/sata-bottom/@'
+Create subvolume '/mnt/sata-bottom/@home'
+Create subvolume '/mnt/sata-bottom/@var_log'
+Create subvolume '/mnt/sata-bottom/@snapshots'
+binding /mnt/sata-bottom/@home /mnt/sata-bottom/@/home
+binding /mnt/sata-bottom/@var_log /mnt/sata-bottom/@/var/log
+binding /mnt/sata-bottom/@snapshots /mnt/sata-bottom/@/.snapshots
+[*] Updating repository `https://repo-default.voidlinux.org/current//x86_64-repodata' ...
+            """
+
+
+"""
+Meanwhile I have:
+
+Create subvolume '/mnt/sata-bottom/@root'
+Create subvolume '/mnt/sata-bottom/@home'
+Create subvolume '/mnt/sata-bottom/@var_log'
+Create subvolume '/mnt/sata-bottom/@projects'
+Create subvolume '/mnt/sata-bottom/@docker'
+Create subvolume '/mnt/sata-bottom/@snapshots'
+binding /mnt/sata-bottom/@home /mnt/sata-bottom/@root/home
+binding /mnt/sata-bottom/@var_log /mnt/sata-bottom/@root/var/log
+binding /mnt/sata-bottom/@projects /mnt/sata-bottom/@root/projects
+binding /mnt/sata-bottom/@docker /mnt/sata-bottom/@root/var/lib/docker
+binding /mnt/sata-bottom/@snapshots /mnt/sata-bottom/@root/.snapshots
+
+
+"""
+# mount --bind, base install, chroot, uefi, limine
+
+# print(state.git["token"])
+# v = as_root(cmd.cat["/etc/doas.conf"])()
+# print(v)
+# click.echo(state.storage["sdcard"])
