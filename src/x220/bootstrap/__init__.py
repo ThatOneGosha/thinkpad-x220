@@ -34,10 +34,12 @@ def cli(ctx: click.Context, force: bool) -> None:
         for entry in storage.all_subvols.items():
             as_root(cmd.btrfs["subvolume", "create", sata_bottom / entry[0]]) & FG
 
+        root = sata_bottom / storage.root_subvol
+
         for entry in storage.no_root_subvols.items():
             subvol, mount = entry[0], entry[1]
             # print(subvol, sata_bottom / storage.root_subvol / mount.lstrip("/"))
-            root = sata_bottom / storage.root_subvol
+            # root = sata_bottom / storage.root_subvol
             source = sata_bottom / subvol
             target = root / mount.lstrip("/")
             # click.echo(f"binding {source} {target}")
@@ -50,7 +52,9 @@ def cli(ctx: click.Context, force: bool) -> None:
         as_root(cmd.mkdir["-p", root / "var/db/xbps/keys"]) & FG
         as_root(cmd.cp["-a", "/var/db/xbps/keys/.", root / "var/db/xbps/keys/"]) & FG
 
-        repo = "https://repo-default.voidlinux.org/current/musl"
+        # repo = "https://repo-default.voidlinux.org/current/musl"
+        # pkgs = ["base-system", "btrfs-progs", "limine", "efibootmgr"]
+        repo = "/mnt/external_archive/xbps_mirror/data/musl"
         pkgs = ["base-system", "btrfs-progs", "limine", "efibootmgr"]
 
         as_root(

@@ -11,14 +11,16 @@ from .priv import as_root
 
 @dataclass
 class StorageLayout:
+    bootable_label: str = "ROOT"
+
     @property
     def fstab_content(self) -> str:
         return dedent(f"""\
             # <file system> <dir> <type> <options> <dump> <pass>
-            LABEL=ROOT / btrfs defaults,subvol={self.root_subvol} 0 0
-            LABEL=ROOT /home btrfs defaults,subvol=@home 0 0
-            LABEL=ROOT /var/log btrfs defaults,subvol=@var_log 0 0
-            LABEL=ROOT /.snapshots btrfs defaults,subvol=@snapshots 0 0
+            LABEL={self.bootable_label} / btrfs defaults,subvol={self.root_subvol} 0 0
+            LABEL={self.bootable_label} /home btrfs defaults,subvol=@home 0 0
+            LABEL={self.bootable_label} /var/log btrfs defaults,subvol=@var_log 0 0
+            LABEL={self.bootable_label} /.snapshots btrfs defaults,subvol=@snapshots 0 0
             LABEL=EFI /boot vfat defaults,fmask=0077,dmask=0077 0 2
             tmpfs /tmp tmpfs defaults,nosuid,nodev 0 0
         """)
@@ -30,7 +32,7 @@ class StorageLayout:
             /Void Linux
                 protocol: linux
                 kernel_path: boot():/{vmlinuz}
-                cmdline: root=LABEL=void-root rootflags=subvol={self.root_subvol} rw
+                cmdline: root=LABEL={self.bootable_label} rootflags=subvol={self.root_subvol} rw
                 module_path: boot():/{initramfs}
          """)
 
