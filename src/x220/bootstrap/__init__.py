@@ -1,9 +1,12 @@
+from pathlib import Path
+
 import click
+from plumbum import FG, cmd
 
 # from plumbum import cmd
-from .priv import temporary_nopass
+from .priv import as_root, temporary_nopass
 from .state import AppState
-from .storage import setup_storage
+from .storage import StorageLayout, get_parts, partition_device, setup_fs, with_mount
 
 
 @click.group(invoke_without_command=True)
@@ -14,7 +17,20 @@ def cli(ctx: click.Context, force: bool) -> None:
     ctx.obj = (state := AppState(force=force))
 
     sata = state.storage["sata"]
-    setup_storage(sata, force)
+
+    storage = StorageLayout()
+
+    if not force:
+        click.confirm(f"Reconfigure {sata}? All data will be lost!", abort=True)
+
+    partition_device(sata, layout=storage.part_layout)
+    setup_fs(sata)
+
+    with with_mount(
+        mountpoint=Path("/mnt/sata-bottom"),
+        args=("-o", "subvolid=5", get_parts(sata)[2]),
+    ):
+        as_root(cmd.lsblk) & FG
 
     # print(state.git["token"])
     # v = as_root(cmd.cat["/etc/doas.conf"])()

@@ -63,19 +63,3 @@ def setup_fs(device: Path) -> None:
     btrfs_args = ("-t", "btrfs", "-f", "-L", "ROOT", get_parts(device)[2])
     as_root(cmd.mkfs[*vfat_args]) & FG
     as_root(cmd.mkfs[*btrfs_args]) & FG
-
-
-def setup_storage(device: Path, force: bool) -> None:
-    storage = StorageLayout()
-
-    if not force:
-        click.confirm(f"Reconfigure {device}? All data will be lost!", abort=True)
-
-    partition_device(device, layout=storage.part_layout)
-    setup_fs(device)
-
-    with with_mount(
-        mountpoint=Path("/mnt/sata-bottom"),
-        args=("-o", "subvolid=5", get_parts(device)[2]),
-    ):
-        as_root(cmd.lsblk) & FG
